@@ -1,0 +1,1 @@
+{"version":3,"file":"module.routes.js","sourceRoot":"","sources":["../../../../src/api/routes/admin/module.routes.ts"],"names":[],"mappings":";;AAAA,qCAAiC;AACjC,uCAAqC;AACrC,iFAA6E;AAE7E,MAAM,MAAM,GAAG,IAAA,gBAAM,GAAE,CAAC;AACxB,MAAM,UAAU,GAAG,oBAAS,CAAC,OAAO,CAAC,oCAAgB,CAAC,CAAC;AAEvD,MAAM,CAAC,GAAG,CAAC,GAAG,EAAE,UAAU,CAAC,UAAU,CAAC,CAAC;AAEvC,kBAAe,MAAM,CAAC"}

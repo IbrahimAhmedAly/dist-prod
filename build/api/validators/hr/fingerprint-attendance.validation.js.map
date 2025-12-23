@@ -1,0 +1,1 @@
+{"version":3,"file":"fingerprint-attendance.validation.js","sourceRoot":"","sources":["../../../../src/api/validators/hr/fingerprint-attendance.validation.ts"],"names":[],"mappings":";;;AAAA,6BAAwB;AAEX,QAAA,sBAAsB,GAAG,OAAC,CAAC,MAAM,CAAC;IAC7C,eAAe,EAAE,OAAC;SACf,MAAM,EAAE;SACR,KAAK,CAAC,eAAe,EAAE;QACtB,OAAO,EAAE,4CAA4C;KACtD,CAAC;SACD,QAAQ,EAAE;CACd,CAAC,CAAC"}

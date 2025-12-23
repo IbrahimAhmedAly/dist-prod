@@ -1,0 +1,21 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const tsyringe_1 = require("tsyringe");
+const custody_controller_1 = require("@/api/controllers/hr/custody.controller");
+const validateRequest_1 = require("@/api/middlewares/validateRequest");
+const validateLanguage_1 = require("@/api/middlewares/validateLanguage");
+const custody_validation_1 = require("@/api/validators/hr/custody.validation");
+const authenticate_middleware_1 = require("@/api/middlewares/authenticate.middleware");
+const router = (0, express_1.Router)();
+const controller = tsyringe_1.container.resolve(custody_controller_1.CustodyController);
+router.use(validateLanguage_1.validateLanguage);
+router.use(authenticate_middleware_1.authenticate);
+router.get("/", controller.getCustodies);
+router.get("/:id", controller.getCustodyById);
+router.post("/", (0, validateRequest_1.validateRequest)(custody_validation_1.createCustodySchema), controller.createCustody);
+router.put("/:id", (0, validateRequest_1.validateRequest)(custody_validation_1.updateCustodySchema), controller.updateCustody);
+router.post("/:id/assign", (0, validateRequest_1.validateRequest)(custody_validation_1.assignCustodySchema), controller.assignCustody);
+router.delete("/:id", controller.deleteCustody);
+exports.default = router;
+//# sourceMappingURL=custody.routes.js.map

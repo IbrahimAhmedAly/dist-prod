@@ -1,0 +1,3688 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String                 @id @default(uuid())
+  name                 String?
+  email                String?                @unique
+  password             String?
+  phoneNumber          String                 @unique
+  userType             UserType
+  status               UserStatus             @default(PENDING)
+  isActive             Boolean                @default(true)
+  language             LanguageCode           @default(en)
+  platform             Platform
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  Booking              Booking[]
+  BookingFriend        BookingFriend[]
+  Student              Student[]
+  EntertainmentBooking EntertainmentBooking[]
+  Cart                 Cart[]
+  Payment              Payment[]
+  Address              Address[]
+  Order                Order[]
+
+  @@index([phoneNumber])
+  @@index([email])
+}
+
+model AdminUser {
+  id          String   @id @default(uuid())
+  name        String
+  email       String   @unique
+  password    String
+  phoneNumber String
+  roleId      String
+  role        Role     @relation(fields: [roleId], references: [id])
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([roleId])
+  @@map("admin_users")
+}
+
+model UserOtp {
+  id          String   @id @default(uuid())
+  phoneNumber String
+  otp         String
+  isUsed      Boolean  @default(false)
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([phoneNumber])
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  email     String
+  otp       String
+  isUsed    Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+}
+
+model Language {
+  id         String  @id @default(uuid())
+  code       String  @unique
+  name       String
+  nativeName String
+  isRTL      Boolean @default(false)
+  isActive   Boolean @default(true)
+
+  AboutTranslation           AboutTranslation[]
+  BlogTranslation            BlogTranslation[]
+  PrivacyPolicyTranslation   PrivacyPolicyTranslation[]
+  TermsConditionsTranslation TermsConditionsTranslation[]
+  CategoryTranslation        CategoryTranslation[]
+  ProductTranslation         ProductTranslation[]
+  ZoneTranslation            ZoneTranslation[]
+  ZoneGroupTranslation       ZoneGroupTranslation[]
+  SubjectTranslation         SubjectTranslation[]
+  FacilityTranslation        FacilityTranslation[]
+
+  createdAt                        DateTime                           @default(now())
+  updatedAt                        DateTime                           @updatedAt
+  EntertainmentCategoryTranslation EntertainmentCategoryTranslation[]
+  EntertainmentProgramTranslation  EntertainmentProgramTranslation[]
+  EntertainmentSubjectTranslation  EntertainmentSubjectTranslation[]
+  POSTranslation                   POSTranslation[]
+  SupervisorTypeTranslation        SupervisorTypeTranslation[]
+
+  @@index([code])
+}
+
+model Role {
+  id        String   @id @default(uuid())
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  permissions    RolePermission[]
+  JobInformation JobInformation[]
+  AdminUser      AdminUser[]
+
+  @@unique([name])
+}
+
+model Module {
+  id          String           @id @default(uuid())
+  name        String           @unique // e.g., "POS_MANAGEMENT"
+  displayName String // e.g., "POS Management"
+  parentId    String? // For sub-modules
+  isActive    Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  parent      Module?          @relation("ModuleHierarchy", fields: [parentId], references: [id])
+  children    Module[]         @relation("ModuleHierarchy")
+  permissions RolePermission[]
+
+  @@index([parentId])
+}
+
+model RolePermission {
+  id        String  @id @default(uuid())
+  roleId    String
+  moduleId  String
+  canView   Boolean @default(false)
+  canAdd    Boolean @default(false)
+  canEdit   Boolean @default(false)
+  canDelete Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  module    Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, moduleId])
+  @@index([roleId])
+  @@index([moduleId])
+}
+
+model Organization {
+  id                     String       @id @default(uuid())
+  legalName              String
+  civilId                String       @unique
+  authorizedSignatory    String
+  establishmentDate      DateTime
+  owner                  String
+  address                String
+  description            String?
+  fieldsOfWork           String
+  phoneNumber            String
+  faxNumber              String?
+  yearDays               DateTime
+  licenseNumber          String       @unique
+  commercialRegistration String       @unique
+  legalOffice            String
+  isActive               Boolean      @default(true)
+  Department             Department[]
+  Branch                 Branch[]
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+
+  @@map("organizations")
+}
+
+model WorkShiftTime {
+  id          String    @id @default(uuid())
+  timeFrom    String
+  timeTo      String
+  workShift   WorkShift @relation(fields: [workShiftId], references: [id], onDelete: Cascade)
+  workShiftId String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("work_shift_times")
+}
+
+model WorkShift {
+  id             String           @id @default(uuid())
+  name           String
+  allowanceTime  Int
+  isActive       Boolean          @default(true)
+  times          WorkShiftTime[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  JobInformation JobInformation[]
+  Branch         Branch[]
+
+  @@map("work_shifts")
+}
+
+model ContractType {
+  id             String           @id @default(uuid())
+  name           String
+  duration       String
+  noticePeriod   String?
+  isActive       Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  JobInformation JobInformation[]
+
+  @@map("contract_types")
+}
+
+model JobTitle {
+  id                   String                @id @default(uuid())
+  name                 String
+  description          String?
+  color                JobTitleColor
+  isActive             Boolean               @default(true)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  JobInformation       JobInformation[]
+  operationDepartments OperationDepartment[]
+  indicators           Indicator[]
+
+  @@map("job_titles")
+}
+
+model Department {
+  id                   String                @id @default(uuid())
+  name                 String
+  organizationId       String
+  organization         Organization          @relation(fields: [organizationId], references: [id])
+  isActive             Boolean               @default(true)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  Employee             Employee[]
+  operationDepartments OperationDepartment[]
+  indicators           Indicator[]
+
+  @@index([organizationId])
+  @@map("departments")
+}
+
+model Branch {
+  id          String  @id @default(uuid())
+  name        String
+  branchId    String  @unique // For "KW m1"
+  branchNo    Int     @default(autoincrement())
+  address     String
+  email       String  @unique
+  phoneNumber String
+  noOfGates   Int
+  isActive    Boolean @default(true)
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  managerId String?
+  manager   Employee?  @relation("BranchManager", fields: [managerId], references: [id])
+  employees Employee[] @relation("BranchEmployees")
+
+  workShiftId String
+  workShift   WorkShift @relation(fields: [workShiftId], references: [id])
+
+  gates BranchGate[]
+  Hall  Hall[]
+
+  createdAt                   DateTime                      @default(now())
+  updatedAt                   DateTime                      @updatedAt
+  Program                     Program[]
+  FacilityBranch              FacilityBranch[]
+  EntertainmentProgram        EntertainmentProgram[]
+  EntertainmentBooking        EntertainmentBooking[]
+  POS                         POS[]
+  FingerprintExcludedEmployee FingerprintExcludedEmployee[]
+  operationDepartments        OperationDepartmentBranch[]
+  nurses                      Nurse[]                       @relation("NurseBranch")
+  indicators                  Indicator[]
+  Appraisal                   Appraisal[]
+  Goal                        Goal[]
+
+  @@index([organizationId])
+  @@index([managerId])
+  @@index([workShiftId])
+  @@map("branches")
+}
+
+model BranchGate {
+  id         String @id @default(uuid())
+  gateNumber String
+  gateName   String
+
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([branchId, gateNumber])
+  @@index([branchId])
+  @@map("branch_gates")
+}
+
+model Facility {
+  id            String                @id @default(uuid())
+  type          String
+  plan          FacilityPlan
+  scheduledTime String
+  isActive      Boolean               @default(true)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  translations  FacilityTranslation[]
+  branches      FacilityBranch[]
+
+  @@index([isActive])
+  @@map("facilities")
+}
+
+model FacilityTranslation {
+  id         String   @id @default(uuid())
+  facilityId String
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  languageId String
+  language   Language @relation(fields: [languageId], references: [id])
+  type       String
+
+  @@unique([facilityId, languageId])
+  @@index([facilityId])
+  @@index([languageId])
+  @@map("facility_translations")
+}
+
+model FacilityBranch {
+  id         String   @id @default(uuid())
+  facilityId String
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([facilityId, branchId])
+  @@index([facilityId])
+  @@index([branchId])
+  @@map("facility_branches")
+}
+
+model Employee {
+  id             String       @id @default(uuid())
+  employeeId     String?      @unique
+  name           String?
+  email          String?      @unique
+  phoneNumber    String?
+  nationality    String?
+  passportNumber String?
+  passportExpiry DateTime?
+  civilId        String?      @unique
+  civilIdExpiry  DateTime?
+  address        String?
+  joiningDate    DateTime?
+  iban           String?
+  photoKey       String?
+  type           EmployeeType @default(COACH)
+  isActive       Boolean      @default(true)
+  isDeleted      Boolean      @default(false)
+  isWages        Boolean      @default(false)
+
+  // Relations
+  departmentId     String?
+  department       Department?            @relation(fields: [departmentId], references: [id])
+  branchId         String?
+  branch           Branch?                @relation("BranchEmployees", fields: [branchId], references: [id])
+  academicInfo     AcademicQualification?
+  jobInfo          JobInformation?
+  files            EmployeeFile[]
+  managedBranches  Branch[]               @relation("BranchManager")
+  Hall             Hall[]
+  POSEmployee      POSEmployee[]
+  POSEffectiveUser POSEffectiveUser[]
+
+  createdAt                     DateTime                       @default(now())
+  updatedAt                     DateTime                       @updatedAt
+  Supervisor                    Supervisor[]
+  Salary                        Salary[]
+  allowances                    Allowance[]
+  AllowanceRuleExemptedEmployee AllowanceRuleExemptedEmployee?
+  Vacation                      Vacation[]
+  Loan                          Loan[]
+  attendances                   Attendance[]
+  termination                   EmployeeTermination?
+  FingerprintExcludedEmployee   FingerprintExcludedEmployee[]
+  FingerprintDeductionDetail    FingerprintDeductionDetail[]
+  EmploymentPeriod              EmploymentPeriod[]
+  assignedDeals                 Deal[]
+  activities                    Activity[]
+  referrals                     Referral[]
+  emailRecipients               EmailRecipient[]
+  complaints                    Complaint[]
+  supervisedVehicles            Vehicle[]                      @relation("VehicleSupervisor")
+  drivenVehicles                Vehicle[]                      @relation("VehicleDriver")
+  operationDepartments          OperationDepartment[]
+  nurses                        Nurse[]                        @relation("NurseEmployee")
+  Appraisal                     Appraisal[]
+  custodies                     Custody[]
+  custodyHandovers              CustodyHandover[]
+
+  @@index([departmentId, isActive])
+  @@index([name])
+  @@index([joiningDate])
+  @@index([phoneNumber])
+  @@index([nationality, isActive])
+  @@index([createdAt])
+  @@map("employees")
+}
+
+model AcademicQualification {
+  id                String          @id @default(uuid())
+  academicDegree    AcademicDegree?
+  specialization    String?
+  university        String?
+  yearsOfExperience Int?
+
+  employeeId String?        @unique
+  employee   Employee?      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  files      EmployeeFile[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([academicDegree])
+  @@index([specialization])
+  @@index([yearsOfExperience])
+  @@map("academic_qualifications")
+}
+
+model JobInformation {
+  id             String         @id @default(uuid())
+  salary         Decimal?
+  annualVacation Int?
+  paymentMethod  PaymentMethod?
+
+  employeeId String?   @unique
+  employee   Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  jobTitleId     String?
+  jobTitle       JobTitle?     @relation(fields: [jobTitleId], references: [id])
+  roleId         String?
+  role           Role?         @relation(fields: [roleId], references: [id])
+  workShiftId    String?
+  workShift      WorkShift?    @relation(fields: [workShiftId], references: [id])
+  contractTypeId String?
+  contractType   ContractType? @relation(fields: [contractTypeId], references: [id])
+
+  // New fields for clock in/out functionality
+  branchId      String?
+  fingerprintId String?
+  clockIn       String?
+  clockOut      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([jobTitleId, paymentMethod])
+  @@index([roleId, jobTitleId])
+  @@index([workShiftId, contractTypeId])
+  @@index([salary])
+  @@index([employeeId, jobTitleId, roleId])
+  @@map("job_information")
+}
+
+model EmployeeFile {
+  id         String    @id @default(uuid())
+  key        String
+  fileType   FileType
+  expiryDate DateTime?
+
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  academicQualificationId String?
+  academicQualification   AcademicQualification? @relation(fields: [academicQualificationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([academicQualificationId])
+  @@index([fileType])
+  @@index([employeeId, fileType])
+  @@map("employee_files")
+}
+
+model Hall {
+  id                         String                       @id @default(uuid())
+  name                       String
+  hallNo                     String                       @unique
+  programType                ProgramType
+  // coachId                    String?
+  // coach                      Employee?                    @relation(fields: [coachId], references: [id])
+  branchId                   String
+  branch                     Branch                       @relation(fields: [branchId], references: [id])
+  gender                     HallGender
+  timeFrom                   String
+  timeTo                     String
+  numberOfClasses            Int
+  enableCapacity             Boolean                      @default(false)
+  capacity                   Int?
+  capacityAssumption         Int?
+  days                       Int[] // 1, 2, 3, 4, 5, 6, 7
+  classification             HallClassification
+  status                     HallStatus                   @default(ACTIVE)
+  hasBreak                   Boolean                      @default(false)
+  breakDuration              Int?
+  breakAfterClass            Int?
+  hallType                   HallType                     @default(SINGLE) // New field
+  hallClasses                HallClass[]
+  isActive                   Boolean                      @default(true)
+  createdAt                  DateTime                     @default(now())
+  updatedAt                  DateTime                     @updatedAt
+  Program                    Program[]
+  EntertainmentProgram       EntertainmentProgram[]
+  EducationGroupSettings     EducationGroupSettings[]
+  EntertainmentGroupSettings EntertainmentGroupSettings[]
+  ProgramHallSubject         ProgramHallSubject[]
+  Employee                   Employee?                    @relation(fields: [employeeId], references: [id])
+  employeeId                 String?
+
+  @@index([branchId])
+  // @@index([coachId])
+  @@index([status])
+  @@map("halls")
+}
+
+model HallClass {
+  id                       String                     @id @default(uuid())
+  classNumber              Int
+  timeFrom                 String
+  timeTo                   String
+  gender                   HallGender? // Added gender field for time slot option
+  hallId                   String
+  hall                     Hall                       @relation(fields: [hallId], references: [id], onDelete: Cascade)
+  ProgramSubjectAssignment ProgramSubjectAssignment[]
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @updatedAt
+  ProgramTableCell         ProgramTableCell[]
+
+  @@index([hallId])
+  @@map("hall_classes")
+}
+
+// Program
+
+model Subject {
+  id                                String                              @id @default(uuid())
+  name                              String
+  educationType                     EducationType
+  grades                            Int[]
+  image                             String? // Added image field (optional)
+  createdAt                         DateTime                            @default(now())
+  updatedAt                         DateTime                            @updatedAt
+  ProgramSubject                    ProgramSubject[]
+  Product                           Product[]
+  TeacherSubjectGrade               TeacherSubjectGrade[]
+  SubjectTranslation                SubjectTranslation[]
+  BookingSubject                    BookingSubject[]
+  EducationScheduleReservationClass EducationScheduleReservationClass[]
+
+  @@index([name])
+  @@index([educationType])
+  @@map("subjects")
+}
+
+// SubjectTranslation model is already correct
+model SubjectTranslation {
+  id         String   @id @default(uuid())
+  name       String
+  subjectId  String
+  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  languageId String
+  language   Language @relation(fields: [languageId], references: [id])
+
+  @@unique([subjectId, languageId])
+  @@index([subjectId])
+  @@index([languageId])
+  @@map("subject_translations")
+}
+
+model EntertainmentSubject {
+  id        String     @id @default(uuid())
+  name      String
+  // ageGroupsArray AgeGroup[]
+  gender    HallGender @default(MALE)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  // Add translations relation if needed
+  entertainmentSubjectAgeGroup    EntertainmentSubjectAgeGroup[]
+  EntertainmentSubjectTranslation EntertainmentSubjectTranslation[]
+  CategoryToEntertainmentSubject  CategoryToEntertainmentSubject[]
+  ProgramSubjectAssignment        ProgramSubjectAssignment[]
+  ProgramHallSubject              ProgramHallSubject[]
+
+  @@index([name])
+  @@index([gender]) // Added index for gender field
+  @@index([isActive])
+  @@map("entertainment_subjects")
+}
+
+model EntertainmentSubjectTranslation {
+  id                     String               @id @default(uuid())
+  entertainmentSubjectId String
+  entertainmentSubject   EntertainmentSubject @relation(fields: [entertainmentSubjectId], references: [id], onDelete: Cascade)
+  languageId             String
+  language               Language             @relation(fields: [languageId], references: [id])
+  name                   String
+
+  @@unique([entertainmentSubjectId, languageId])
+  @@index([entertainmentSubjectId])
+  @@index([languageId])
+  @@map("entertainment_subject_translations")
+}
+
+model EntertainmentSubjectAgeGroup {
+  id                     String               @id @default(uuid())
+  entertainmentSubjectId String
+  entertainmentSubject   EntertainmentSubject @relation(fields: [entertainmentSubjectId], references: [id], onDelete: Cascade)
+  ageGroupSettingId      String
+  ageGroupSetting        AgeGroupSetting      @relation(fields: [ageGroupSettingId], references: [id], onDelete: Cascade)
+  createdAt              DateTime             @default(now())
+
+  @@unique([entertainmentSubjectId, ageGroupSettingId])
+  @@index([entertainmentSubjectId])
+  @@index([ageGroupSettingId])
+  @@map("entertainment_subject_age_groups")
+}
+
+model Program {
+  id             String                 @id @default(uuid())
+  name           String
+  type           ProgramLocationType
+  educationType  EducationType
+  grade          Int[] // For multiple grades in center type
+  startDate      DateTime
+  endDate        DateTime
+  programType    programClassification? // Foundation/Curriculum
+  classification Classification? // Group/Private - only for center
+  branchId       String?
+  branch         Branch?                @relation(fields: [branchId], references: [id])
+  hallId         String?
+  hall           Hall?                  @relation(fields: [hallId], references: [id])
+  lessonsPerWeek Int? // Only for center
+  classDuration  Int? // Duration in minutes
+  programImage   String? // Program image URL or path
+  subjects       ProgramSubject[]
+  isActive       Boolean                @default(true)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  Booking        Booking[]
+  BookingSubject BookingSubject[]
+
+  @@index([type])
+  @@index([educationType])
+  @@index([branchId])
+  @@index([hallId])
+  @@map("programs")
+}
+
+model ProgramSubject {
+  id        String   @id @default(uuid())
+  programId String
+  program   Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  grade     Int? // For at-home type
+  price     Decimal
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([programId])
+  @@index([subjectId])
+  @@map("program_subjects")
+}
+
+// PROGRAM ENTERTAINMENT MODELS
+
+model EntertainmentCategory {
+  id           String                             @id @default(uuid())
+  name         String
+  isActive     Boolean                            @default(true)
+  createdAt    DateTime                           @default(now())
+  updatedAt    DateTime                           @updatedAt
+  translations EntertainmentCategoryTranslation[]
+  subjects     CategoryToEntertainmentSubject[] // Updated relation name
+
+  @@index([isActive])
+  @@map("entertainment_categories")
+}
+
+model EntertainmentCategoryTranslation {
+  id         String                @id @default(uuid())
+  categoryId String
+  category   EntertainmentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  languageId String
+  language   Language              @relation(fields: [languageId], references: [id])
+  name       String
+
+  @@unique([categoryId, languageId])
+  @@index([categoryId])
+  @@index([languageId])
+  @@map("entertainment_category_translations")
+}
+
+model CategoryToEntertainmentSubject {
+  id                     String                @id @default(uuid())
+  categoryId             String
+  category               EntertainmentCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  entertainmentSubjectId String
+  entertainmentSubject   EntertainmentSubject  @relation(fields: [entertainmentSubjectId], references: [id], onDelete: Cascade)
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
+
+  @@unique([categoryId, entertainmentSubjectId])
+  @@index([categoryId])
+  @@index([entertainmentSubjectId])
+  @@map("category_to_entertainment_subjects")
+}
+
+// Entertainment program models
+
+model EntertainmentProgram {
+  id                String                            @id @default(uuid())
+  name              String
+  nameAr            String
+  ageGroup          AgeGroup                          @default(THREE_TO_FIVE)
+  ageGroupSettingId String? // New field for relation
+  ageGroupSetting   AgeGroupSetting?                  @relation(fields: [ageGroupSettingId], references: [id])
+  gender            HallGender // Added to filter halls by gender
+  illustration      String? // Program illustration image URL
+  image             String? // Program image URL
+  branchId          String
+  branch            Branch                            @relation(fields: [branchId], references: [id])
+  startDate         DateTime
+  endDate           DateTime
+  isActive          Boolean                           @default(true)
+  dayPrice          Decimal?
+  weekPrice         Decimal?
+  monthPrice        Decimal?
+  programType       ProgramHallType                   @default(single)
+  enableBreak       Boolean                           @default(false)
+  breakAfterClass   Int?
+  breakMinutes      Int?
+  createdAt         DateTime                          @default(now())
+  updatedAt         DateTime                          @updatedAt
+  translations      EntertainmentProgramTranslation[]
+
+  // Program hall-subject assignments
+  hallSubjects ProgramHallSubject[]
+
+  // Program day groups
+  dayGroups ProgramDayGroup[]
+
+  // Generated tables for this program
+  tables ProgramTable[]
+
+  // Student groups
+  studentGroups ProgramStudentGroup[]
+
+  // Bookings
+  EntertainmentBooking     EntertainmentBooking[]
+  hallId                   String
+  hall                     Hall                       @relation(fields: [hallId], references: [id])
+  ProgramGroup             ProgramGroup[]
+  ProgramSubjectAssignment ProgramSubjectAssignment[]
+
+  @@index([branchId])
+  @@index([ageGroup])
+  @@index([gender])
+  @@index([isActive])
+  @@map("entertainment_programs")
+}
+
+model EntertainmentProgramTranslation {
+  id         String               @id @default(uuid())
+  programId  String
+  program    EntertainmentProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  languageId String
+  language   Language             @relation(fields: [languageId], references: [id])
+  name       String
+
+  @@unique([programId, languageId])
+  @@index([programId])
+  @@index([languageId])
+  @@map("entertainment_program_translations")
+}
+
+model ProgramHallSubject {
+  id        String               @id @default(uuid())
+  programId String
+  program   EntertainmentProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  hallId    String
+  hall      Hall                 @relation(fields: [hallId], references: [id])
+  subjectId String
+  subject   EntertainmentSubject @relation(fields: [subjectId], references: [id])
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  // Table cells that use this hall-subject combination
+  tableCells ProgramTableCell[]
+
+  // @@unique([programId, hallId])
+  @@unique([programId, subjectId])
+  @@index([programId])
+  @@index([hallId])
+  @@index([subjectId])
+  @@map("program_hall_subjects")
+}
+
+// Program day groups (Group 1, Group 2)
+model ProgramDayGroup {
+  id          String               @id @default(uuid())
+  programId   String
+  program     EntertainmentProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  groupNumber Int // 1 or 2
+  days        DayOfWeek[] // Array of days in this group
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  // Tables associated with this day group
+  tables ProgramTable[]
+
+  // Bookings for this day group
+  bookings EntertainmentBooking[]
+
+  @@unique([programId, groupNumber])
+  @@index([programId])
+  @@map("program_day_groups")
+}
+
+// Tables generated for the program (A, B, C, D, etc.)
+model ProgramTable {
+  id          String               @id @default(uuid())
+  programId   String
+  program     EntertainmentProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  dayGroupId  String
+  dayGroup    ProgramDayGroup      @relation(fields: [dayGroupId], references: [id], onDelete: Cascade)
+  tableCode   String // A, B, C, D, etc.
+  tableNumber Int // 1-12
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  // Days in this table
+  tableDays ProgramTableDay[]
+
+  // Student group rotations through this table
+  rotations ProgramTableRotation[]
+
+  @@unique([programId, dayGroupId, tableCode])
+  @@index([programId])
+  @@index([dayGroupId])
+  @@map("program_tables")
+}
+
+// Days within a table (with capacity tracking)
+model ProgramTableDay {
+  id             String       @id @default(uuid())
+  tableId        String
+  table          ProgramTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  day            DayOfWeek
+  capacity       Int          @default(30)
+  bookedSeats    Int          @default(0)
+  availableSeats Int          @default(30)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  // Cells for this day
+  cells ProgramTableCell[]
+
+  // Student bookings for this day
+  // studentBookings StudentDayBooking[]
+
+  @@unique([tableId, day])
+  @@index([tableId])
+  @@map("program_table_days")
+}
+
+// Individual cells within a table day (subject-interval assignments)
+model ProgramTableCell {
+  id            String             @id @default(uuid())
+  tableDayId    String
+  tableDay      ProgramTableDay    @relation(fields: [tableDayId], references: [id], onDelete: Cascade)
+  hallSubjectId String
+  hallSubject   ProgramHallSubject @relation(fields: [hallSubjectId], references: [id], onDelete: Cascade)
+  hallClassId   String
+  hallClass     HallClass          @relation(fields: [hallClassId], references: [id])
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@unique([tableDayId, hallClassId])
+  @@index([tableDayId])
+  @@index([hallSubjectId])
+  @@index([hallClassId])
+  @@map("program_table_cells")
+}
+
+// Student groups (for rotation) with capacity management
+model ProgramStudentGroup {
+  id           String               @id @default(uuid())
+  programId    String
+  program      EntertainmentProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  groupNumber  Int // 1-12
+  name         String // For display purposes
+  minStudentId Int // e.g., 1, 31, 61...
+  maxStudentId Int // e.g., 30, 60, 90...
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  // Rotation pattern for this group
+  tableRotations ProgramTableRotation[]
+
+  // Students in this group
+  // students StudentGroupAssignment[]
+
+  // @@unique([programId, groupNumber])
+  @@index([programId])
+  @@map("program_student_groups")
+}
+
+// Defines rotation of tables for each student group (which table to use in which week)
+model ProgramTableRotation {
+  id             String              @id @default(uuid())
+  studentGroupId String
+  studentGroup   ProgramStudentGroup @relation(fields: [studentGroupId], references: [id], onDelete: Cascade)
+  tableId        String
+  table          ProgramTable        @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  weekNumber     Int // 1-4 for monthly rotation
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@unique([studentGroupId, weekNumber])
+  @@index([studentGroupId])
+  @@index([tableId])
+  @@map("program_table_rotations")
+}
+
+// End ///////////////************
+
+model ProgramGroup {
+  id                   String                 @id @default(uuid())
+  name                 String
+  programId            String
+  program              EntertainmentProgram   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  days                 DayOfWeek[]
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  EntertainmentBooking EntertainmentBooking[]
+
+  @@index([programId])
+  @@map("program_groups")
+}
+
+model ProgramSubjectAssignment {
+  id                     String               @id @default(uuid())
+  programId              String
+  program                EntertainmentProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  entertainmentSubjectId String
+  entertainmentSubject   EntertainmentSubject @relation(fields: [entertainmentSubjectId], references: [id])
+  day                    DayOfWeek
+  hallClassId            String
+  hallClass              HallClass            @relation(fields: [hallClassId], references: [id])
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  @@unique([programId, entertainmentSubjectId, day])
+  @@index([programId])
+  @@index([entertainmentSubjectId])
+  @@index([hallClassId])
+  @@map("program_subject_assignments")
+}
+
+model EntertainmentBooking {
+  id     String @id @default(uuid())
+  userId String // The parent/user who made the booking
+  user   User   @relation(fields: [userId], references: [id])
+
+  // Branch selection
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id])
+
+  // Age group and gender selection
+  ageGroup AgeGroup // Uses existing AgeGroup enum
+  gender   HallGender // Uses existing HallGender enum (MALE, FEMALE, MIXED)
+
+  // Program selection
+  programId String
+  program   EntertainmentProgram @relation(fields: [programId], references: [id])
+
+  // Group selection
+  programGroupId String
+  programGroup   ProgramGroup @relation(fields: [programGroupId], references: [id])
+
+  // Pricing and duration selection
+  bookingType EntertainmentBookingType // DAY, WEEK, MONTH
+  quantity    Int // How many days/weeks/months
+  unitPrice   Decimal // Price per unit (day/week/month price)
+  totalAmount Decimal // Total amount (unitPrice * quantity)
+
+  // Dates
+  startDate DateTime // When the booking starts
+  endDate   DateTime // Calculated based on startDate + duration
+
+  // Booking status
+  bookingStatus BookingStatus @default(PENDING)
+  paymentStatus PaymentStatus @default(UNPAID)
+
+  // Students assigned to this booking
+  students EntertainmentBookingStudent[]
+
+  // Timestamps
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  CartItem          CartItem[]
+  ProgramDayGroup   ProgramDayGroup? @relation(fields: [programDayGroupId], references: [id])
+  programDayGroupId String?
+
+  @@index([userId])
+  @@index([branchId])
+  @@index([programId])
+  @@index([programGroupId])
+  @@index([ageGroup])
+  @@index([bookingStatus])
+  @@index([paymentStatus])
+  @@index([startDate])
+  @@map("entertainment_bookings")
+}
+
+model EntertainmentBookingStudent {
+  id        String               @id @default(uuid())
+  bookingId String
+  booking   EntertainmentBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student              @relation(fields: [studentId], references: [id])
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  @@unique([bookingId, studentId])
+  @@index([bookingId])
+  @@index([studentId])
+  @@map("entertainment_booking_students")
+}
+
+// ecommerce models
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  image     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  translations CategoryTranslation[]
+  Variant      Variant[]
+  Product      Product[]
+
+  @@index([isActive])
+}
+
+model CategoryTranslation {
+  id         String   @id @default(uuid())
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  languageId String
+  language   Language @relation(fields: [languageId], references: [id])
+  name       String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([categoryId, languageId])
+  @@index([categoryId])
+  @@index([languageId])
+}
+
+model Variant {
+  id           String   @id @default(uuid())
+  categoryId   String
+  category     Category @relation(fields: [categoryId], references: [id])
+  variantTypes String[] // This will store ["color", "size", etc.]
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  attributes VariantAttribute[]
+  Product    Product[]
+
+  @@index([categoryId])
+  @@index([isActive])
+}
+
+model VariantAttribute {
+  id                      String                    @id @default(uuid())
+  variantId               String
+  variant                 Variant                   @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  type                    String // "color", "size", etc.
+  name                    String // English name
+  nameAr                  String // Arabic name
+  colorCode               String? // Only for color type
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime                  @updatedAt
+  ProductVariantAttribute ProductVariantAttribute[]
+
+  @@index([variantId])
+  @@index([type])
+}
+
+model Product {
+  id        String      @id @default(uuid())
+  type      ProductType
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  // Common fields
+  name        String
+  price       Decimal?
+  discount    Float?
+  description String?  @db.Text
+  addOnGroup  Boolean  @default(false)
+  isActive    Boolean  @default(true)
+
+  // Physical product fields
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id])
+  stock       Int?
+  sku         String?   @unique
+  images      Image[]
+  hasVariants Boolean?
+
+  variantId String?
+  variant   Variant? @relation(fields: [variantId], references: [id])
+
+  availableForDelivery Boolean?
+
+  // Service product fields
+  cost    Decimal?
+  fees    Decimal?
+  withQty Boolean?
+  qty     Int?
+
+  // Digital product fields (course)
+  subjectId      String?
+  subject        Subject? @relation(fields: [subjectId], references: [id])
+  grade          Int[]
+  numberOfVideos Int?
+  videos         Video[]
+
+  // Package product fields
+  subjects     String[]
+  grades       Int[]
+  features     String?  @db.Text
+  packageImage String?
+
+  translations ProductTranslation[]
+
+  // Products assigned to this group (when this is a group product)
+  groupAssignments          ProductGroupAssignment[]    @relation("GroupProducts")
+  // Groups this product is assigned to (when this is an assigned product)
+  assignedToGroups          ProductGroupAssignment[]    @relation("AssignedProducts")
+  ProductVariantCombination ProductVariantCombination[]
+  CartItem                  CartItem[]
+  OrderItem                 OrderItem[]
+
+  @@index([type])
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([subjectId])
+  @@index([variantId])
+}
+
+model ProductTranslation {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  languageId  String
+  language    Language @relation(fields: [languageId], references: [id])
+  name        String
+  description String?  @db.Text
+  features    String?  @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([productId, languageId])
+  @@index([productId])
+  @@index([languageId])
+}
+
+model ProductVariantCombination {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  // Inventory and pricing fields
+  stock  Int      @default(0)
+  amount Int      @default(0)
+  cost   Decimal? @db.Decimal(10, 2)
+  price  Decimal? @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Link to selected attributes - this represents a unique combination of multiple attributes
+  // e.g., Color=Red + Size=Large + Material=Cotton will have its own stock, amount, cost and price
+  attributes ProductVariantAttribute[]
+
+  @@index([productId])
+}
+
+model ProductVariantAttribute {
+  id                 String                    @id @default(uuid())
+  combinationId      String
+  combination        ProductVariantCombination @relation(fields: [combinationId], references: [id], onDelete: Cascade)
+  variantAttributeId String
+  variantAttribute   VariantAttribute          @relation(fields: [variantAttributeId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([combinationId, variantAttributeId])
+  @@index([combinationId])
+  @@index([variantAttributeId])
+}
+
+model Image {
+  id        String  @id @default(uuid())
+  image     String
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+}
+
+model Video {
+  id        String  @id @default(uuid())
+  name      String
+  url       String
+  duration  String // "HH:MM:SS" format
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+}
+
+model ProductGroupAssignment {
+  id String @id @default(uuid())
+
+  // The main group product (where addOnGroup = true)
+  groupProductId String
+  groupProduct   Product @relation("GroupProducts", fields: [groupProductId], references: [id], onDelete: Cascade)
+
+  // The assigned product
+  assignedProductId String
+  assignedProduct   Product @relation("AssignedProducts", fields: [assignedProductId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([groupProductId, assignedProductId])
+  @@index([groupProductId])
+  @@index([assignedProductId])
+  @@map("product_group_assignments")
+}
+
+// Teacher management
+model Zone {
+  id              String            @id @default(uuid())
+  name            String
+  translations    ZoneTranslation[]
+  ZoneToZoneGroup ZoneToZoneGroup[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  Student         Student[]
+  Address         Address[]
+
+  @@map("zones")
+}
+
+model ZoneTranslation {
+  id         String   @id @default(uuid())
+  zoneId     String
+  languageId String
+  language   Language @relation(fields: [languageId], references: [id])
+  name       String
+  zone       Zone     @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+
+  @@unique([zoneId, languageId])
+  @@map("zone_translations")
+}
+
+model ZoneGroup {
+  id                  String                 @id @default(uuid())
+  name                String
+  isActive            Boolean                @default(true)
+  translations        ZoneGroupTranslation[]
+  ZoneToZoneGroup     ZoneToZoneGroup[]
+  ZoneAssignmentGroup ZoneAssignmentGroup[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("zone_groups")
+}
+
+model ZoneGroupTranslation {
+  id          String    @id @default(uuid())
+  zoneGroupId String
+  languageId  String
+  language    Language  @relation(fields: [languageId], references: [id])
+  name        String
+  zoneGroup   ZoneGroup @relation(fields: [zoneGroupId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([zoneGroupId, languageId])
+  @@map("zone_group_translations")
+}
+
+model ZoneAssignmentGroup {
+  id          String    @id @default(uuid())
+  zoneGroupId String
+  zoneGroup   ZoneGroup @relation(fields: [zoneGroupId], references: [id], onDelete: Cascade)
+  name        String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  assignments ZoneToZoneGroup[]
+  TeacherZone TeacherZone[]
+
+  @@index([zoneGroupId])
+  @@map("zone_assignment_groups")
+}
+
+model ZoneToZoneGroup {
+  id                String              @id @default(uuid())
+  zoneId            String
+  zoneGroupId       String
+  assignmentGroupId String
+  zone              Zone                @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  zoneGroup         ZoneGroup           @relation(fields: [zoneGroupId], references: [id], onDelete: Cascade)
+  assignmentGroup   ZoneAssignmentGroup @relation(fields: [assignmentGroupId], references: [id], onDelete: Cascade)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@unique([zoneId, zoneGroupId, assignmentGroupId])
+  @@index([zoneId])
+  @@index([zoneGroupId])
+  @@index([assignmentGroupId])
+  @@map("zone_to_zone_groups")
+}
+
+model AcademicYear {
+  id                String                 @id @default(uuid())
+  year              String
+  numberOfSemesters Int
+  educationType     EducationType
+  isActive          Boolean                @default(true)
+  isStarted         Boolean                @default(false)
+  isFinished        Boolean                @default(false)
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  semesters         AcademicYearSemester[]
+  Teacher           Teacher[]
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@unique([year, educationType])
+  @@index([educationType])
+  @@index([isActive])
+  @@index([isStarted])
+  @@index([isFinished])
+  @@map("academic_years")
+}
+
+model AcademicYearSemester {
+  id                           String                         @id @default(uuid())
+  academicYearId               String
+  academicYear                 AcademicYear                   @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  semesterNumber               Int
+  nameEn                       String
+  nameAr                       String
+  startDate                    DateTime
+  endDate                      DateTime
+  examNightsStartDate          DateTime
+  examNightsEndDate            DateTime
+  finalRevisionStartDate       DateTime
+  finalRevisionEndDate         DateTime
+  createdAt                    DateTime                       @default(now())
+  updatedAt                    DateTime                       @updatedAt
+  TeacherAvailability          TeacherAvailability[]
+  EducationScheduleReservation EducationScheduleReservation[]
+
+  @@unique([academicYearId, semesterNumber])
+  @@index([academicYearId])
+  @@map("academic_year_semesters")
+}
+
+model Teacher {
+  id                String         @id @default(uuid())
+  teacherId         String?        @unique // Auto-generated user-friendly ID for searching
+  email             String?        @unique
+  password          String?
+  name              String
+  nameAr            String
+  civilId           String         @unique
+  nationality       String
+  gender            Gender
+  ownsCar           Boolean        @default(false)
+  phoneNumber       String
+  academicDegree    AcademicDegree
+  educationType     EducationType
+  specialization    String
+  university        String
+  yearsOfExperience Int
+  wamdNumber        String?
+  isActive          Boolean        @default(true)
+  grades            Int[] // Array of grade levels (1-12)
+  academicYearId    String
+  academicYear      AcademicYear   @relation(fields: [academicYearId], references: [id])
+
+  // Relations
+  zones                         TeacherZone[]
+  teachingCertifications        TeachingCertification[] // Multiple certifications (up to 3)
+  teacherSubjectGrades          TeacherSubjectGrade[] // Subject with grade and price combinations
+  teacherAvailability           TeacherAvailability[] // Semester, day and time availability
+  teacherOtps                   TeacherOtp[]
+  educationScheduleReservations EducationScheduleReservation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([teacherId])
+  @@index([civilId])
+  @@index([nationality])
+  @@map("teachers")
+}
+
+model TeacherAvailability {
+  id         String               @id @default(uuid())
+  teacherId  String
+  teacher    Teacher              @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  semesterId String
+  semester   AcademicYearSemester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  day        DayOfWeek
+  startTime  String // Format: "HH:MM" (24-hour)
+  endTime    String // Format: "HH:MM" (24-hour)
+
+  EducationScheduleReservationClass EducationScheduleReservationClass[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([teacherId])
+  @@index([semesterId])
+  @@index([day])
+  @@map("teacher_availability")
+}
+
+model TeachingCertification {
+  id        String  @id @default(uuid())
+  teacherId String
+  teacher   Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  file      String // File storage path
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([teacherId])
+  @@map("teaching_certifications")
+}
+
+model TeacherZone {
+  id                    String              @id @default(uuid())
+  teacherId             String
+  teacher               Teacher             @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  zoneAssignmentGroupId String
+  zoneAssignmentGroup   ZoneAssignmentGroup @relation(fields: [zoneAssignmentGroupId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([teacherId, zoneAssignmentGroupId])
+  @@index([teacherId])
+  @@index([zoneAssignmentGroupId])
+  @@map("teacher_zones")
+}
+
+model TeacherSubjectGrade {
+  id        String  @id @default(uuid())
+  teacherId String
+  teacher   Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  grade     Int // Grade level (1-7)
+  price     Decimal @db.Decimal(10, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([teacherId, subjectId, grade])
+  @@index([teacherId])
+  @@index([subjectId])
+  @@index([grade])
+  @@map("teacher_subject_grades")
+}
+
+model TeacherOtp {
+  id        String   @id @default(uuid())
+  teacherId String
+  teacher   Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  otp       String // Hashed OTP
+  expiresAt DateTime
+  isUsed    Boolean  @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([teacherId])
+  @@index([otp])
+  @@map("teacher_otps")
+}
+
+// BOOKING SYSTEM
+model Booking {
+  id                           String                        @id @default(uuid())
+  userId                       String // The parent/user who made the booking
+  user                         User                          @relation(fields: [userId], references: [id])
+  bookingType                  BookingType // AtHome, Online, AtCenter
+  educationType                EducationType // British, American, KWT
+  programClassification        ProgramClassification? // Foundation or Curriculum (only for Kuwait)
+  programId                    String? // Only for Foundation path
+  program                      Program?                      @relation(fields: [programId], references: [id])
+  grade                        Int // Single grade for the entire booking
+  totalAmount                  Decimal                       @db.Decimal(10, 2)
+  preferredStartDate           DateTime?
+  bookingStatus                EducationBookingStatus        @default(DRAFT)
+  paymentStatus                PaymentStatus                 @default(UNPAID)
+  bookingDate                  DateTime                      @default(now())
+  bookingStudents              BookingStudent[] // Students assigned to this booking
+  bookingSubjects              BookingSubject[] // Subjects selected for this booking
+  bookingFriends               BookingFriend[] // Friends invited to join
+  educationScheduleReservation EducationScheduleReservation?
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  CartItem  CartItem[]
+
+  @@index([userId])
+  @@index([bookingType])
+  @@index([educationType])
+  @@index([programId])
+  @@index([grade])
+  @@index([bookingStatus])
+  @@index([paymentStatus])
+  @@index([bookingDate])
+  @@map("bookings")
+}
+
+model BookingSubject {
+  id              String   @id @default(uuid())
+  bookingId       String
+  booking         Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  subjectId       String
+  subject         Subject  @relation(fields: [subjectId], references: [id])
+  programId       String?
+  program         Program? @relation(fields: [programId], references: [id])
+  numberOfClasses Int // Number of classes for this subject
+  pricePerClass   Decimal  @db.Decimal(10, 2) // Price per class
+  subTotal        Decimal  @db.Decimal(10, 2) // Subtotal for this subject
+
+  // Schedule preferences for CURRICULUM bookings
+  preferredDay      DayOfWeek? // User's preferred day for this subject
+  distributeClasses Boolean    @default(false) // true = distribute across different days, false = keep on same day
+
+  classPreferences BookingSubjectClassPreference[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bookingId])
+  @@index([subjectId])
+  @@map("booking_subjects")
+}
+
+model BookingSubjectClassPreference {
+  id                 String         @id @default(uuid())
+  bookingSubjectId   String
+  bookingSubject     BookingSubject @relation(fields: [bookingSubjectId], references: [id], onDelete: Cascade)
+  classNumber        Int
+  preferredDay       DayOfWeek
+  preferredStartTime String? // Format: "HH:MM" (24-hour) - Optional
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@unique([bookingSubjectId, classNumber])
+  @@index([bookingSubjectId])
+  @@map("booking_subject_class_preferences")
+}
+
+model BookingFriend {
+  id               String   @id @default(uuid())
+  bookingId        String
+  booking          Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  invitedByUserId  String
+  name             String
+  civilId          String
+  grade            Int
+  phone            String
+  registeredUserId String?
+  registeredUser   User?    @relation(fields: [registeredUserId], references: [id])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([bookingId])
+  @@index([civilId])
+  @@index([registeredUserId])
+  @@index([invitedByUserId])
+  @@map("booking_friends")
+}
+
+model EducationScheduleReservation {
+  id         String               @id @default(uuid())
+  bookingId  String               @unique
+  booking    Booking              @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  semesterId String
+  semester   AcademicYearSemester @relation(fields: [semesterId], references: [id])
+  teacherId  String
+  teacher    Teacher              @relation(fields: [teacherId], references: [id])
+
+  students EducationScheduleReservationStudent[]
+  classes  EducationScheduleReservationClass[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bookingId])
+  @@index([semesterId])
+  @@index([teacherId])
+  @@map("education_schedule_reservations")
+}
+
+model EducationScheduleReservationStudent {
+  id            String                       @id @default(uuid())
+  reservationId String
+  reservation   EducationScheduleReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       Student                      @relation(fields: [studentId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([reservationId, studentId])
+  @@index([reservationId])
+  @@index([studentId])
+  @@map("education_schedule_reservation_students")
+}
+
+model EducationScheduleReservationClass {
+  id                    String                       @id @default(uuid())
+  reservationId         String
+  reservation           EducationScheduleReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  subjectId             String
+  subject               Subject                      @relation(fields: [subjectId], references: [id])
+  teacherAvailabilityId String
+  teacherAvailability   TeacherAvailability          @relation(fields: [teacherAvailabilityId], references: [id])
+
+  classNumber            Int
+  totalClassesForSubject Int
+  day                    DayOfWeek
+  startTime              String
+  endTime                String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([reservationId])
+  @@index([subjectId])
+  @@index([teacherAvailabilityId])
+  @@index([day])
+  @@map("education_schedule_reservation_classes")
+}
+
+model Student {
+  id                            String                                @id @default(uuid())
+  userId                        String // Parent user who created this student
+  user                          User                                  @relation(fields: [userId], references: [id])
+  studentName                   String?
+  parentName                    String?
+  phoneNumber                   String
+  civilId                       String                                @unique
+  relationship                  Relationship
+  grade                         Int
+  birthdate                     DateTime
+  gender                        Gender
+  nationality                   String
+  school                        String?
+  address                       String?
+  zoneId                        String?
+  zone                          Zone?                                 @relation(fields: [zoneId], references: [id])
+  profileImage                  String? // Path to stored image
+  medicalIssueStatus            IssueStatus?                          @default(NOT_SPECIFIED)
+  pickupMethod                  PickupMethod?                         @default(NOT_SPECIFIED)
+  bookings                      BookingStudent[]
+  createdAt                     DateTime                              @default(now())
+  updatedAt                     DateTime                              @updatedAt
+  EntertainmentBookingStudent   EntertainmentBookingStudent[]
+  CartItemStudent               CartItemStudent[]
+  educationScheduleReservations EducationScheduleReservationStudent[]
+
+  @@index([userId])
+  @@index([civilId])
+  @@index([grade])
+  @@index([gender])
+  @@index([nationality])
+  @@map("students")
+}
+
+model BookingStudent {
+  id        String   @id @default(uuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([bookingId, studentId])
+  @@index([bookingId])
+  @@index([studentId])
+  @@map("booking_students")
+}
+
+// cart & payment
+
+// Add this to your Prisma schema
+model Cart {
+  id        String     @id @default(uuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id])
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([userId])
+  @@map("carts")
+}
+
+model CartItem {
+  id                     String            @id @default(uuid())
+  cartId                 String
+  cart                   Cart              @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  itemType               String // "PROGRAM" or "PRODUCT"
+  // Program-specific fields
+  programId              String?
+  programType            String? // "ENTERTAINMENT" or "EDUCATION"
+  entertainmentBookingId String?
+  regularBookingId       String?
+  bookingType            String?
+  // Product-specific fields
+  productId              String?
+  product                Product?          @relation(fields: [productId], references: [id])
+  // Common fields
+  quantity               Int
+  unitPrice              Decimal           @db.Decimal(10, 2)
+  totalPrice             Decimal           @db.Decimal(10, 2)
+  startDate              DateTime?
+  students               CartItemStudent[]
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+
+  // Relations
+  entertainmentBooking EntertainmentBooking? @relation(fields: [entertainmentBookingId], references: [id])
+  regularBooking       Booking?              @relation(fields: [regularBookingId], references: [id])
+
+  @@index([cartId])
+  @@index([programId])
+  @@index([productId])
+  @@index([entertainmentBookingId])
+  @@index([regularBookingId])
+  @@map("cart_items")
+}
+
+model Address {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  name            String
+  zoneId          String
+  zone            Zone     @relation(fields: [zoneId], references: [id])
+  block           String
+  street          String
+  avenue          String?
+  addressType     String
+  buildingNumber  String
+  floor           String?
+  apartmentNumber String?
+  extraDirections String?
+  isDefault       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  Order           Order[]
+
+  @@index([userId])
+  @@index([zoneId])
+  @@map("addresses")
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  addressId   String
+  address     Address     @relation(fields: [addressId], references: [id])
+  totalAmount Decimal     @db.Decimal(10, 2)
+  status      OrderStatus @default(PENDING)
+  paymentId   String?
+  payment     Payment?    @relation(fields: [paymentId], references: [id])
+  items       OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([addressId])
+  @@index([paymentId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  itemType    String // "PROGRAM" or "PRODUCT"
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id])
+  programId   String?
+  programType String?
+  quantity    Int
+  unitPrice   Decimal  @db.Decimal(10, 2)
+  totalPrice  Decimal  @db.Decimal(10, 2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model Payment {
+  id            String        @id @default(uuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  amount        Decimal       @db.Decimal(10, 2)
+  currency      String        @default("KWD")
+  paymentMethod String
+  transactionId String?
+  status        PaymentStatus
+  Order         Order[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([userId])
+  @@index([transactionId])
+  @@map("payments")
+}
+
+model CartItemStudent {
+  id         String   @id @default(uuid())
+  cartItemId String
+  cartItem   CartItem @relation(fields: [cartItemId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    Student  @relation(fields: [studentId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([cartItemId, studentId])
+  @@index([cartItemId])
+  @@index([studentId])
+  @@map("cart_item_students")
+}
+
+// POS MODELS
+
+// Add these models to your schema.prisma file
+
+model POS {
+  id                String   @id @default(uuid())
+  name              String
+  email             String   @unique
+  phoneNumber       String
+  branchId          String
+  branch            Branch   @relation(fields: [branchId], references: [id])
+  imageUrl          String?
+  numberOfEmployees Int
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  translations     POSTranslation[]
+  employees        POSEmployee[]
+  POSEffectiveUser POSEffectiveUser[]
+
+  @@index([branchId])
+  @@index([isActive])
+  @@map("pos")
+}
+
+model POSTranslation {
+  id         String   @id @default(uuid())
+  posId      String
+  pos        POS      @relation(fields: [posId], references: [id], onDelete: Cascade)
+  languageId String
+  language   Language @relation(fields: [languageId], references: [id])
+  name       String
+
+  @@unique([posId, languageId])
+  @@index([posId])
+  @@index([languageId])
+  @@map("pos_translations")
+}
+
+model POSEmployee {
+  id         String   @id @default(uuid())
+  posId      String
+  pos        POS      @relation(fields: [posId], references: [id], onDelete: Cascade)
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  username   String
+  password   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([posId])
+  @@index([employeeId])
+  @@map("pos_employees")
+}
+
+model POSEffectiveUser {
+  id          String   @id @default(uuid())
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id])
+  posId       String
+  pos         POS      @relation(fields: [posId], references: [id])
+  email       String   @unique
+  phoneNumber String
+  username    String   @unique
+  password    String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([posId])
+  @@index([email])
+  @@index([username])
+  @@map("pos_effective_users")
+}
+
+model EducationGroupSettings {
+  id             String   @id @default(uuid())
+  hallId         String
+  hall           Hall     @relation(fields: [hallId], references: [id])
+  groupCapacity  Int
+  firstSubGroup  Int
+  secondSubGroup Int
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([hallId])
+}
+
+model EntertainmentGroupSettings {
+  id             String   @id @default(uuid())
+  hallId         String
+  hall           Hall     @relation(fields: [hallId], references: [id])
+  groupCapacity  Int
+  firstSubGroup  Int
+  secondSubGroup Int
+  supervisorSpan Int
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([hallId])
+}
+
+// Add to your schema.prisma file:
+
+model SupervisorType {
+  id        String   @id @default(uuid())
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  translations SupervisorTypeTranslation[]
+  supervisors  Supervisor[]
+
+  @@map("supervisor_types")
+}
+
+model SupervisorTypeTranslation {
+  id               String         @id @default(uuid())
+  supervisorTypeId String
+  supervisorType   SupervisorType @relation(fields: [supervisorTypeId], references: [id], onDelete: Cascade)
+  languageId       String
+  language         Language       @relation(fields: [languageId], references: [id])
+  name             String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([supervisorTypeId, languageId])
+  @@index([supervisorTypeId])
+  @@index([languageId])
+  @@map("supervisor_type_translations")
+}
+
+model Supervisor {
+  id               String         @id @default(uuid())
+  employeeId       String
+  employee         Employee       @relation(fields: [employeeId], references: [id])
+  supervisorTypeId String
+  supervisorType   SupervisorType @relation(fields: [supervisorTypeId], references: [id])
+  numberOfStudents Int            @default(0)
+  isActive         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([employeeId, supervisorTypeId])
+  @@index([employeeId])
+  @@index([supervisorTypeId])
+  @@map("supervisors")
+}
+
+// CMS 
+model About {
+  id                          String             @id @default(uuid())
+  // Default language (English) directly in model
+  title                       String
+  description                 String
+  image                       String
+  totalActiveStudents         Int?
+  availableProgramsAndCamps   Int?
+  availableEducationalCourses Int?
+  createdAt                   DateTime           @default(now())
+  updatedAt                   DateTime           @updatedAt
+  translations                AboutTranslation[]
+}
+
+model AboutTranslation {
+  id          String   @id @default(uuid())
+  aboutId     String
+  about       About    @relation(fields: [aboutId], references: [id], onDelete: Cascade)
+  languageId  String
+  language    Language @relation(fields: [languageId], references: [id])
+  title       String
+  description String
+
+  @@unique([aboutId, languageId])
+  @@index([aboutId])
+  @@index([languageId])
+}
+
+model Gallery {
+  id           String               @id @default(uuid())
+  title        String
+  bannerImage  String
+  images       GalleryImage[]
+  translations GalleryTranslation[]
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+}
+
+model GalleryImage {
+  id        String   @id @default(uuid())
+  image     String
+  gallery   Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  galleryId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GalleryTranslation {
+  id         String   @id @default(uuid())
+  languageId String
+  title      String
+  gallery    Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  galleryId  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([galleryId, languageId])
+}
+
+model Contact {
+  id                String   @id @default(uuid())
+  salesEmail        String
+  supportEmail      String
+  callNumber        String
+  anotherCallNumber String?
+  location          String
+  whatsappNumber    String
+  dayFrom           String
+  dayTo             String
+  timeFrom          String
+  timeTo            String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Social {
+  id        String   @id @default(uuid())
+  facebook  String?
+  instagram String?
+  whatsapp  String?
+  gmailLink String?
+  playStore String?
+  appStore  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TermsConditions {
+  id           String                       @id @default(uuid())
+  title        String                       @db.VarChar(220)
+  description  String                       @db.Text
+  image        String
+  createdAt    DateTime                     @default(now())
+  updatedAt    DateTime                     @updatedAt
+  translations TermsConditionsTranslation[]
+}
+
+model TermsConditionsTranslation {
+  id                String          @id @default(uuid())
+  termsConditionsId String
+  termsConditions   TermsConditions @relation(fields: [termsConditionsId], references: [id], onDelete: Cascade)
+  languageId        String
+  language          Language        @relation(fields: [languageId], references: [id])
+  title             String          @db.VarChar(220)
+  description       String          @db.Text
+
+  @@unique([termsConditionsId, languageId])
+  @@index([termsConditionsId])
+  @@index([languageId])
+}
+
+model PrivacyPolicy {
+  id           String                     @id @default(uuid())
+  // Default language (English) directly in model
+  title        String                     @db.VarChar(220)
+  description  String                     @db.Text
+  image        String
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  translations PrivacyPolicyTranslation[]
+}
+
+model PrivacyPolicyTranslation {
+  id              String        @id @default(uuid())
+  privacyPolicyId String
+  privacyPolicy   PrivacyPolicy @relation(fields: [privacyPolicyId], references: [id], onDelete: Cascade)
+  languageId      String
+  language        Language      @relation(fields: [languageId], references: [id])
+  title           String        @db.VarChar(220)
+  description     String        @db.Text
+
+  @@unique([privacyPolicyId, languageId])
+  @@index([privacyPolicyId])
+  @@index([languageId])
+}
+
+model Request {
+  id        String        @id @default(uuid())
+  phone     String
+  title     String
+  subject   String
+  type      RequestType
+  status    RequestStatus @default(OPEN)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model Blog {
+  id            String            @id @default(uuid())
+  title         String
+  description   String
+  image         String
+  readTime      String?
+  publishedDate DateTime?
+  category      String?
+  status        BlogStatus        @default(DRAFT)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  translations  BlogTranslation[]
+}
+
+model BlogTranslation {
+  id          String   @id @default(uuid())
+  blogId      String
+  blog        Blog     @relation(fields: [blogId], references: [id], onDelete: Cascade)
+  languageId  String
+  language    Language @relation(fields: [languageId], references: [id])
+  title       String
+  description String
+
+  @@unique([blogId, languageId])
+  @@index([blogId])
+  @@index([languageId])
+}
+
+model Position {
+  id             String           @id @default(uuid())
+  name           String
+  JobApplication JobApplication[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model JobApplication {
+  id         String   @id @default(uuid())
+  firstName  String
+  lastName   String
+  jobTitle   String
+  positionId String
+  position   Position @relation(fields: [positionId], references: [id])
+  phone      String
+  email      String
+  cv         String // AWS S3 key
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Banner {
+  id             String         @id @default(uuid())
+  image          String
+  textEn         String?
+  textAr         String?
+  hasText        Boolean        @default(false)
+  hasButton      Boolean        @default(false)
+  bannerPlatform BannerPlatform @default(website)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
+}
+
+// MODAL CLIENTS
+model ProgramCard {
+  id          String      @id @default(uuid())
+  title       String
+  description String
+  image       String
+  type        ProgramType
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@map("program_cards")
+}
+
+model AgeGroupSetting {
+  id                           String                         @id @default(uuid())
+  fromAge                      String
+  toAge                        String
+  acceptedYears                Int[] // Array of accepted years as integers
+  isActive                     Boolean                        @default(true)
+  createdAt                    DateTime                       @default(now())
+  updatedAt                    DateTime                       @updatedAt
+  entertainmentPrograms        EntertainmentProgram[]
+  entertainmentSubjectAgeGroup EntertainmentSubjectAgeGroup[]
+
+  @@index([isActive])
+  @@map("age_group_settings")
+}
+
+model AppConfiguration {
+  id             String   @id @default(uuid())
+  headerSection  Boolean  @default(true)
+  cardsSection   Boolean  @default(true)
+  packageSection Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+}
+
+// HR MODELS
+model Salary {
+  id            String        @id @default(uuid())
+  employeeName  String?
+  salary        Decimal?      @db.Decimal(10, 2)
+  contractType  String?
+  paymentMethod PaymentMethod
+  iban          String?
+  month         DateTime      @default(now())
+
+  fingerprintProcessed   Boolean  @default(false)
+  fingerprintDeduction   Decimal? @db.Decimal(10, 2)
+  lastProcessingReportId String? // Optional reference to the processing report
+
+  // Relations
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@map("salaries")
+}
+
+model AllowanceSetting {
+  id          String      @id @default(uuid())
+  name        String
+  fees        Decimal     @db.Decimal(10, 2)
+  description String?
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  allowances  Allowance[]
+
+  @@index([isActive])
+  @@map("allowance_settings")
+}
+
+model Allowance {
+  id                 String               @id @default(uuid())
+  employeeId         String
+  employee           Employee             @relation(fields: [employeeId], references: [id])
+  allowanceType      AllowanceType
+  allowanceSettingId String
+  allowanceSetting   AllowanceSetting     @relation(fields: [allowanceSettingId], references: [id])
+  paymentMethod      PaymentMethod
+  assignDate         DateTime
+  isActive           Boolean              @default(true)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  AllowanceLeaveRule AllowanceLeaveRule[]
+
+  @@index([employeeId])
+  @@index([allowanceSettingId])
+  @@index([allowanceType])
+  @@index([assignDate])
+  @@index([isActive])
+  @@map("allowances")
+}
+
+model AllowanceLeaveRule {
+  id          String    @id @default(uuid())
+  allowanceId String
+  allowance   Allowance @relation(fields: [allowanceId], references: [id])
+  leaveType   LeaveType // VACATION or SICK_LEAVE
+  isGranted   Boolean // true=granted, false=not granted
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([allowanceId, leaveType])
+  @@index([allowanceId])
+  @@index([leaveType])
+  @@map("allowance_leave_rules")
+}
+
+model AllowanceRuleExemptedEmployee {
+  id         String   @id @default(uuid())
+  employeeId String   @unique // Each employee can only be exempted once
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([employeeId])
+  @@map("allowance_rule_exempted_employees")
+}
+
+model PenaltySetting {
+  id            String        @id @default(uuid())
+  penaltyType   PenaltyType   @unique // Make this unique to ensure only one setting per type
+  maxDays       Int // Maximum number of days before penalty applies
+  deductionType DeductionType // Whether to deduct money or days
+  amount        Decimal // Amount to deduct (money value or number of days)
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([penaltyType])
+  @@index([isActive])
+  @@map("penalty_settings")
+}
+
+model Vacation {
+  id         String         @id @default(uuid())
+  employeeId String
+  employee   Employee       @relation(fields: [employeeId], references: [id])
+  type       VacationType
+  startDate  DateTime
+  endDate    DateTime
+  duration   Int
+  status     VacationStatus
+  notes      String?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([employeeId])
+  @@index([type])
+  @@index([status])
+  @@index([startDate, endDate])
+  @@map("vacations")
+}
+
+model Loan {
+  id                String     @id @default(uuid())
+  employeeId        String
+  employee          Employee   @relation(fields: [employeeId], references: [id])
+  type              LoanType
+  amount            Decimal    @db.Decimal(10, 2)
+  totalInstallments Int
+  monthlyAmount     Decimal    @db.Decimal(10, 2)
+  remainingAmount   Decimal    @db.Decimal(10, 2)
+  status            LoanStatus @default(NOT_COMPLETED)
+  startDate         DateTime   @default(now())
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  // Relations
+  installments  LoanInstallment[]
+  statusHistory LoanStatusHistory[]
+
+  @@index([employeeId])
+  @@index([type])
+  @@index([status])
+  @@map("loans")
+}
+
+// Loan Installment model - represents each individual payment
+model LoanInstallment {
+  id                String            @id @default(uuid())
+  loanId            String
+  loan              Loan              @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  installmentNumber Int
+  amount            Decimal           @db.Decimal(10, 2)
+  dueDate           DateTime?
+  paymentDate       DateTime? // Null until actually paid
+  status            InstallmentStatus @default(NOT_PAID)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@unique([loanId, installmentNumber]) // Each loan can only have one installment with a specific number
+  @@index([loanId])
+  @@index([status])
+  @@map("loan_installments")
+}
+
+// Loan Status History model - tracks all status changes
+model LoanStatusHistory {
+  id        String   @id @default(uuid())
+  loanId    String
+  loan      Loan     @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([loanId])
+  @@map("loan_status_history")
+}
+
+model Attendance {
+  id              String           @id @default(uuid())
+  employeeId      String
+  employee        Employee         @relation(fields: [employeeId], references: [id])
+  date            DateTime         @default(now())
+  clockIn         DateTime?
+  clockOut        DateTime?
+  absenceDays     Int              @default(0)
+  absenceReason   String?
+  lateMinutes     Int              @default(0)
+  overTimeMinutes Int              @default(0)
+  status          AttendanceStatus @default(ABSENT)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([employeeId])
+  @@index([date])
+  @@index([status])
+  @@map("attendances")
+}
+
+model HRSalarySettings {
+  id                  String @id @default(uuid())
+  wageEmployeeDays    Int    @default(26)
+  payrollEmployeeDays Int    @default(30)
+
+  // Standard timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("hr_salary_settings")
+}
+
+model EmployeeTermination {
+  id              String   @id @default(uuid())
+  employeeId      String   @unique
+  employee        Employee @relation(fields: [employeeId], references: [id])
+  terminationDate DateTime
+  reason          String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([terminationDate])
+  @@map("employee_terminations")
+}
+
+model EmploymentPeriod {
+  id         String    @id @default(uuid())
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id])
+  startDate  DateTime
+  endDate    DateTime?
+  isActive   Boolean   @default(true)
+
+  // For terminations
+  terminationReason String?
+
+  // For rehires 
+  isRehire Boolean @default(false)
+
+  // Previous employment reference (for rehires)
+  previousPeriodId String?           @unique // Add @unique here
+  previousPeriod   EmploymentPeriod? @relation("EmploymentHistory", fields: [previousPeriodId], references: [id])
+  nextPeriod       EmploymentPeriod? @relation("EmploymentHistory")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([startDate, endDate])
+  @@index([isActive])
+  @@map("employment_periods")
+}
+
+model FingerprintExcludedEmployee {
+  id       String  @id @default(uuid())
+  reason   String?
+  isActive Boolean @default(true)
+
+  // Relations
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([employeeId, branchId])
+  @@index([employeeId])
+  @@index([branchId])
+  @@index([isActive])
+  @@map("fingerprint_excluded_employees")
+}
+
+model FingerprintSettings {
+  id                   String  @id @default(uuid())
+  allowanceTimeMinutes Int     @default(0) // Grace period in minutes after clock in
+  isActive             Boolean @default(true)
+
+  deductions FingerprintDeduction[] // Related deduction tiers
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@map("fingerprint_settings")
+}
+
+model FingerprintDeduction {
+  id                  String  @id @default(uuid())
+  delayingTimeMinutes Int // How many minutes late triggers this deduction
+  occurrence          Int // 1 = first time, 2 = second time, 3 = third time, 4 = fourth time
+  deductionPercentage Decimal @db.Decimal(5, 2) // 10.00, 15.00, 20.00 etc.
+
+  // Relations
+  fingerprintSettingsId String
+  fingerprintSettings   FingerprintSettings @relation(fields: [fingerprintSettingsId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([fingerprintSettingsId])
+  @@map("fingerprint_deductions")
+}
+
+model CustodyType {
+  id        String    @id @default(uuid())
+  name      String
+  nameAr    String
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  handovers Custody[]
+
+  @@index([isActive])
+  @@map("custody_types")
+}
+
+model Custody {
+  id           String          @id @default(uuid())
+  custodyName  String
+  type         CustodyTypeEnum
+  serialNumber Int? // Optional since not all types need serial
+  status       CustodyStatus   @default(AVAILABLE)
+
+  custodyTypeId String
+  custodyType   CustodyType @relation(fields: [custodyTypeId], references: [id])
+
+  assignedToId String?
+  assignedTo   Employee? @relation(fields: [assignedToId], references: [id])
+
+  items CustodyItem[]
+
+  isActive        Boolean           @default(true)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  CustodyHandover CustodyHandover[]
+
+  @@index([custodyTypeId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([type])
+  @@map("custodies")
+}
+
+model CustodyItem {
+  id   String @id @default(uuid())
+  item String
+
+  custodyId String
+  custody   Custody @relation(fields: [custodyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([custodyId])
+  @@map("custody_items")
+}
+
+model CustodyHandover {
+  id           String                @id @default(uuid())
+  handoverDate DateTime // When the handover should happen
+  reason       String? // Optional reason for handover
+  status       CustodyHandoverStatus @default(PENDING)
+
+  // Relations
+  custodyId String
+  custody   Custody @relation(fields: [custodyId], references: [id])
+
+  employeeId String // Employee who is handing over
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  // Processing tracking
+  processedAt DateTime? // When it was actually processed
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([custodyId])
+  @@index([employeeId])
+  @@index([handoverDate])
+  @@index([status])
+  @@map("custody_handovers")
+}
+
+// Report Models
+model FingerprintAttendanceReport {
+  id             String   @id @default(uuid())
+  processingDate DateTime // The date this attendance sheet was processed for
+  uploadedAt     DateTime @default(now())
+  processedBy    String? // Admin who uploaded/processed the file
+  fileName       String? // Original filename
+
+  // Summary statistics
+  totalRecordsProcessed   Int      @default(0)
+  recordsExcluded         Int      @default(0)
+  employeesProcessed      Int      @default(0)
+  employeesWithDeductions Int      @default(0)
+  employeesSkipped        Int      @default(0) // Count of already processed employees
+  processingMonth         DateTime // The month this processing applies to
+
+  // Deduction summary
+  totalDeductionAmount Decimal @default(0) @db.Decimal(10, 2)
+
+  // Attendance records summary
+  attendanceRecordsCreated  Int     @default(0)
+  attendanceRecordsUpdated  Int     @default(0)
+  attendanceProcessingError String?
+
+  // Status
+  status       ProcessingStatus @default(COMPLETED) // COMPLETED, FAILED, PARTIAL
+  errorMessage String?
+
+  // Relations - detailed records can be accessed through this relation if needed
+  deductionDetails FingerprintDeductionDetail[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([processingDate])
+  @@index([uploadedAt])
+  @@index([status])
+  @@map("fingerprint_attendance_reports")
+}
+
+model FingerprintDeductionDetail {
+  id String @id @default(uuid())
+
+  // Employee information
+  employeeId    String
+  employee      Employee @relation(fields: [employeeId], references: [id])
+  fingerprintId String?
+
+  // Attendance details
+  actualClockIn    DateTime
+  scheduledClockIn DateTime
+  minutesLate      Int
+
+  // Deduction information
+  occurrenceNumber    Int // 1st, 2nd, 3rd, 4th time
+  deductionPercentage Decimal @db.Decimal(5, 2)
+  deductionAmount     Decimal @db.Decimal(10, 2)
+
+  // Exemption status
+  wasExempt       Boolean @default(false)
+  exemptionReason String?
+
+  // Within allowance time?
+  withinAllowance Boolean @default(false)
+
+  // Relation to main report
+  reportId String
+  report   FingerprintAttendanceReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([reportId])
+  @@index([occurrenceNumber])
+  @@map("fingerprint_deduction_details")
+}
+
+// HR KPIs
+model Indicator {
+  id String @id @default(uuid())
+
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id])
+
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+
+  jobTitleId String
+  jobTitle   JobTitle @relation(fields: [jobTitleId], references: [id])
+
+  // Performance metrics - 1 to 5 stars rating
+  performanceAttendanceRate Int // 1-5 scale
+
+  // Standard fields
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([branchId])
+  @@index([departmentId])
+  @@index([jobTitleId])
+  @@index([performanceAttendanceRate])
+  @@map("indicators")
+}
+
+model Appraisal {
+  id         String   @id @default(uuid())
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id])
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  month      DateTime // The month for this appraisal
+  remarks    String? // Optional remarks
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([branchId, employeeId, month])
+  @@index([branchId])
+  @@index([employeeId])
+  @@index([month])
+  @@map("appraisals")
+}
+
+model GoalType {
+  id        String   @id @default(uuid())
+  nameEn    String
+  nameAr    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  Goal      Goal[]
+
+  @@map("goal_types")
+}
+
+model Goal {
+  id                String     @id @default(uuid())
+  branchId          String
+  branch            Branch     @relation(fields: [branchId], references: [id])
+  goalTypeId        String
+  goalType          GoalType   @relation(fields: [goalTypeId], references: [id])
+  startDate         DateTime
+  endDate           DateTime
+  subject           String
+  targetAchievement String?
+  description       String?
+  status            GoalStatus @default(NOT_STARTED)
+  rate              Int? // 1-5 rating
+  progress          Int? // 0-100 percentage
+  isActive          Boolean    @default(true)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([branchId])
+  @@index([goalTypeId])
+  @@index([status])
+  @@index([startDate])
+  @@index([endDate])
+  @@map("goals")
+}
+
+// CRM MODELS 
+
+model Lead {
+  id          String       @id @default(uuid())
+  leadName    String
+  clientName  String
+  clientPhone String
+  clientEmail String
+  priority    LeadPriority
+  status      LeadStatus   @default(NEW)
+
+  // New fields
+  interest         String?
+  age              Int?
+  numberOfStudents Int?
+  followupReminder DateTime?
+  isConverted      Boolean   @default(false)
+
+  // Foreign key relationship
+  leadSourceId String?
+  leadSource   LeadSource? @relation(fields: [leadSourceId], references: [id])
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([priority])
+  @@index([status])
+  @@index([clientEmail])
+  @@index([clientPhone])
+  @@index([createdAt])
+  @@index([leadSourceId])
+  @@map("leads")
+}
+
+model LeadSource {
+  id        String   @id @default(uuid())
+  nameEn    String
+  nameAr    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  leads     Lead[]
+}
+
+model Deal {
+  id                String       @id @default(uuid())
+  dealName          String
+  clientName        String
+  dealValue         Decimal      @db.Decimal(10, 2)
+  expectedCloseDate DateTime
+  closeProbability  Int // Percentage (0-100)
+  forecastValue     Int // Percentage (0-100)
+  priority          DealPriority @default(MEDIUM)
+  status            DealStatus   @default(NEW)
+
+  // Relations
+  assignedEmployeeId String?
+  assignedEmployee   Employee? @relation(fields: [assignedEmployeeId], references: [id])
+
+  isActive   Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  activities Activity[]
+
+  @@index([assignedEmployeeId])
+  @@index([status])
+  @@index([priority])
+  @@index([expectedCloseDate])
+  @@index([dealValue])
+  @@index([createdAt])
+  @@map("deals")
+}
+
+model CrmContact {
+  id            String   @id @default(uuid())
+  clientName    String
+  clientPhone   String
+  clientEmail   String   @unique
+  fileUploadKey String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([clientEmail])
+  @@index([clientPhone])
+  @@index([createdAt])
+  @@map("crm_contacts")
+}
+
+model ActivityType {
+  id        String   @id @default(uuid())
+  nameEn    String
+  nameAr    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  activities Activity[]
+
+  @@index([isActive])
+  @@map("activity_types")
+}
+
+model Activity {
+  id           String         @id @default(uuid())
+  activityName String
+  startDate    DateTime
+  endDate      DateTime
+  status       ActivityStatus @default(OPEN)
+
+  // Relations
+  dealId String?
+  deal   Deal?   @relation(fields: [dealId], references: [id])
+
+  ownerId String?
+  owner   Employee? @relation(fields: [ownerId], references: [id])
+
+  activityTypeId String
+  activityType   ActivityType @relation(fields: [activityTypeId], references: [id])
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([dealId])
+  @@index([ownerId])
+  @@index([activityTypeId])
+  @@index([status])
+  @@index([startDate])
+  @@index([createdAt])
+  @@map("activities")
+}
+
+model Campaign {
+  id            String   @id @default(uuid())
+  campaignName  String
+  campaignGroup String
+  topic         String
+  startDate     DateTime
+  endDate       DateTime
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([campaignName])
+  @@index([campaignGroup])
+  @@index([topic])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([createdAt])
+  @@map("campaigns")
+}
+
+model ReferralType {
+  id        String   @id @default(uuid())
+  nameEn    String
+  nameAr    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  referrals Referral[]
+
+  @@index([isActive])
+  @@map("referral_types")
+}
+
+model Referral {
+  id               String    @id @default(uuid())
+  referralCode     String    @unique
+  referralTo       Platform
+  numberOfUsage    Int       @default(0)
+  lastReferralDate DateTime?
+
+  benefitType  BenefitType @default(PERCENTAGE)
+  benefitValue Decimal     @default(0) @db.Decimal(10, 2)
+
+  // Relations
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  referralTypeId String
+  referralType   ReferralType @relation(fields: [referralTypeId], references: [id])
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([referralTypeId])
+  @@index([referralCode])
+  @@index([referralTo])
+  @@index([lastReferralDate])
+  @@index([createdAt])
+  @@map("referrals")
+}
+
+model EmailCampaign {
+  id           String   @id @default(uuid())
+  subject      String
+  launchedDate DateTime
+
+  // Status and analytics (matches your UI)
+  status     EmailCampaignStatus @default(IN_QUEUE)
+  recipients Int                 @default(0)
+  delivered  Int                 @default(0) // Count of delivered emails
+  opened     Int                 @default(0) // Count of opened emails  
+  clicked    Int                 @default(0) // Count of clicked emails
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  emailRecipients EmailRecipient[]
+
+  @@index([status])
+  @@index([launchedDate])
+  @@map("email_campaigns")
+}
+
+model EmailRecipient {
+  id              String        @id @default(uuid())
+  emailCampaignId String
+  emailCampaign   EmailCampaign @relation(fields: [emailCampaignId], references: [id], onDelete: Cascade)
+
+  // Employee relation (Accounts = Employees)
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  // Tracking status
+  isDelivered Boolean @default(false)
+  isOpened    Boolean @default(false)
+  isClicked   Boolean @default(false)
+
+  // Timestamps
+  deliveredAt DateTime?
+  openedAt    DateTime?
+  clickedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([emailCampaignId, employeeId])
+  @@index([emailCampaignId])
+  @@index([employeeId])
+  @@map("email_recipients")
+}
+
+model Complaint {
+  id            String            @id @default(uuid())
+  title         String
+  description   String
+  complaintDate DateTime
+  priority      ComplaintPriority @default(MEDIUM)
+  status        ComplaintStatus   @default(OPEN)
+
+  // Employee relation
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  // Attachments
+  attachments ComplaintAttachment[]
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([priority])
+  @@index([complaintDate])
+  @@map("complaints")
+}
+
+model ComplaintAttachment {
+  id          String    @id @default(uuid())
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  fileKey     String // AWS S3 key or URL
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([complaintId])
+  @@map("complaint_attachments")
+}
+
+model InfluencerProgram {
+  id                     String   @id @default(uuid())
+  influencerName         String
+  couponCode             String   @unique
+  couponPercentage       Decimal  @db.Decimal(5, 2)
+  revenueSharePercentage Decimal  @db.Decimal(5, 2)
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([couponCode])
+  @@index([influencerName])
+  @@index([isActive])
+  @@map("influencer_programs")
+}
+
+// Operation Models
+
+model Vehicle {
+  id               String  @id @default(uuid())
+  plateNumber      String  @unique
+  numberOfSeats    Int
+  numberOfStudents Int
+  busFees          Decimal @db.Decimal(10, 2)
+  busKm            Decimal @db.Decimal(10, 2)
+
+  // Employee relations
+  supervisorId String
+  supervisor   Employee @relation("VehicleSupervisor", fields: [supervisorId], references: [id])
+  driverNameId String
+  driverName   Employee @relation("VehicleDriver", fields: [driverNameId], references: [id])
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([supervisorId])
+  @@index([driverNameId])
+  @@index([plateNumber])
+  @@map("vehicles")
+}
+
+model OperationDepartment {
+  id String @id @default(uuid())
+
+  // Employee assignment
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+
+  // Department assignment  
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+
+  // Job title assignment
+  jobTitleId String
+  jobTitle   JobTitle @relation(fields: [jobTitleId], references: [id])
+
+  // Branch assignments (many-to-many)
+  branches OperationDepartmentBranch[]
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([departmentId])
+  @@index([jobTitleId])
+  @@map("operation_departments")
+}
+
+model OperationDepartmentBranch {
+  id                    String              @id @default(uuid())
+  operationDepartmentId String
+  operationDepartment   OperationDepartment @relation(fields: [operationDepartmentId], references: [id], onDelete: Cascade)
+  branchId              String
+  branch                Branch              @relation(fields: [branchId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([operationDepartmentId, branchId])
+  @@index([operationDepartmentId])
+  @@index([branchId])
+  @@map("operation_department_branches")
+}
+
+model Nurse {
+  id String @id @default(uuid())
+
+  // Employee relation
+  employeeId String
+  employee   Employee @relation("NurseEmployee", fields: [employeeId], references: [id])
+
+  // Branch relation
+  branchId String
+  branch   Branch @relation("NurseBranch", fields: [branchId], references: [id])
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([employeeId])
+  @@index([branchId])
+  @@map("nurses")
+}
+
+model SupportRole {
+  id          String   @id @default(uuid())
+  nameEn      String
+  nameAr      String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  // helpers     Helper[]
+
+  @@map("support_roles")
+}
+
+model AssignedArea {
+  id          String   @id @default(uuid())
+  nameEn      String
+  nameAr      String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  // helpers     Helper[]
+  // cleaningPlans CleaningPlan[]
+
+  @@map("assigned_areas")
+}
+
+model CleaningPlan {
+  id          String  @id @default(uuid())
+  nameEn      String
+  nameAr      String
+  description String?
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  // assignedAreaId String?
+  // assignedArea   AssignedArea? @relation(fields: [assignedAreaId], references: [id])
+  // helpers        Helper[]
+
+  // @@index([assignedAreaId])
+  @@map("cleaning_plans")
+}
+
+enum ProcessingStatus {
+  COMPLETED
+  FAILED
+  PARTIAL
+}
+
+enum PlatformType {
+  ADMIN
+  DOCTOR
+  PHARMACY
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  BLOCKED
+}
+
+enum JobTitleColor {
+  ORANGE
+  YELLOW
+  BLUE
+  RED
+  GREEN
+  GRAY
+  SIMON
+}
+
+enum FileType {
+  TEACHING_CERTIFICATE
+  ADDITIONAL_LICENSE
+}
+
+enum PaymentMethod {
+  CASH
+  VISA
+  KNET
+  MASTERCARD
+  BANK_TRANSFER
+  AMERICAN_EXPRESS
+  APPLE_PAY
+  GOOGLE_PAY
+  SAMSUNG_PAY
+  BENEFIT_PAY
+  FAWRY
+  MADA
+}
+
+enum AcademicDegree {
+  BACHELORS
+  MASTERS
+  PHD
+  DIPLOMA
+  HIGH_SCHOOL
+  ASSOCIATE
+  OTHER
+}
+
+enum RequestType {
+  SUGGESTION
+  COMPLAINT
+  INQUIRY
+}
+
+enum RequestStatus {
+  OPEN
+  CLOSED
+}
+
+enum BlogStatus {
+  PUBLISHED
+  DRAFT
+}
+
+enum ProgramType {
+  ENTERTAINMENT
+  EDUCATION
+}
+
+enum HallGender {
+  MALE
+  FEMALE
+  MIXED
+  TIME_SLOT
+}
+
+enum HallClassification {
+  PRIVATE
+  GROUP
+}
+
+enum HallStatus {
+  ACTIVE
+  MAINTENANCE
+}
+
+enum EducationType {
+  KWT
+  BRITISH
+  AMERICAN
+}
+
+enum ProgramLocationType {
+  AT_HOME
+  AT_CENTER
+  ONLINE
+}
+
+enum programClassification {
+  FOUNDATION
+  CURRICULUM
+}
+
+enum Classification {
+  GROUP
+  PRIVATE
+}
+
+enum EmployeeType {
+  MANAGER
+  SUPERVISOR
+  COACH
+}
+
+enum AgeGroup {
+  THREE_TO_FIVE
+  SIX_TO_EIGHT
+  NINE_TO_TWELVE
+}
+
+enum ProductType {
+  PHYSICAL
+  DIGITAL
+  SERVICE
+  PACKAGE
+}
+
+enum DayOfWeek {
+  SAT
+  SUN
+  MON
+  TUE
+  WED
+  THU
+  FRI
+}
+
+enum FacilityPlan {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum LanguageCode {
+  en
+  ar
+}
+
+enum UserType {
+  PARENT
+  STUDENT
+}
+
+enum Platform {
+  WEB
+  MOBILE
+}
+
+// BOOKING 
+
+enum BookingType {
+  AT_HOME
+  ONLINE
+  AT_CENTER
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+  FAILED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  RESCHEDULED
+}
+
+enum Relationship {
+  PARENT
+  GUARDIAN
+  SIBLING
+  OTHER
+}
+
+enum ProgramClassification {
+  FOUNDATION
+  CURRICULUM
+}
+
+enum EntertainmentBookingType {
+  DAY
+  WEEK
+  MONTH
+}
+
+enum IssueStatus {
+  HAS_ISSUE
+  NO_ISSUE
+  NOT_SPECIFIED
+}
+
+enum PickupMethod {
+  BY_SOMEONE_ELSE
+  BY_HIMSELF
+  NOT_SPECIFIED
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum HallType {
+  SINGLE
+  MULTI
+}
+
+enum BannerPlatform {
+  mobile
+  website
+}
+
+enum ProgramHallType {
+  single
+  multi
+  gender_filtered
+}
+
+enum AllowanceType {
+  IN_PAYROLL
+  OUT_PAYROLL
+}
+
+enum LeaveType {
+  VACATION
+  SICK_LEAVE
+}
+
+enum PenaltyType {
+  ABSENCE
+  SICK_LEAVE
+  ATTENDANCE
+  LONG_LEAVE
+}
+
+enum DeductionType {
+  MONEY
+  DAYS
+}
+
+enum VacationType {
+  ANNUAL
+  EMERGENCY
+}
+
+// If you want a dedicated status enum instead of reusing PaymentStatus
+enum VacationStatus {
+  PAID
+  NOT_PAID
+}
+
+enum LoanType {
+  IN_PAYROLL
+  OUT_PAYROLL
+}
+
+enum LoanStatus {
+  NOT_COMPLETED
+  COMPLETED
+}
+
+enum InstallmentStatus {
+  NOT_PAID
+  PAID
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+enum LeadPriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  UNQUALIFIED
+}
+
+enum DealPriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum DealStatus {
+  NEW
+  DISCOVERY
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum ActivityStatus {
+  OPEN
+  DONE
+}
+
+enum EmailCampaignStatus {
+  IN_QUEUE
+  SENT
+}
+
+enum ComplaintPriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+enum GoalStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum BenefitType {
+  PERCENTAGE
+  FIXED
+}
+
+enum CustodyTypeEnum {
+  WITH_SERIAL
+  WITH_ITEMS
+  WITH_SERIAL_AND_ITEMS
+}
+
+enum CustodyStatus {
+  ASSIGNED_TO_EMPLOYEE
+  AVAILABLE
+  UNAVAILABLE
+}
+
+enum CustodyHandoverStatus {
+  PENDING
+  COMPLETED
+}
+
+enum EducationBookingStatus {
+  DRAFT // Just created, schedule not generated yet
+  PENDING_SCHEDULE // Schedule generated, waiting user approval
+  CONFIRMED // User accepted schedule
+  ACTIVE // Currently ongoing
+  COMPLETED // Finished
+  CANCELLED // User cancelled
+  REJECTED // User rejected schedule
+}
